@@ -1,11 +1,10 @@
 import * as canvas from './canvas.js';
 import * as gameobjects from './gameobjects.js';
 import * as animations from './animations.js';
-import * as gfx from './gfx.js';
-import StartButton from './startbutton.js';
 import bus from './bus.js';
 import audio from './audio.js';
 import Steam from './steam.js';
+import ui from './owa-ui.js';
 
 // Scenes
 import MainMenu from './mainmenu.js';
@@ -15,38 +14,43 @@ import PlanetEvent from './planetevent.js';
 import GameOver from './gameover.js';
 import Win from './win.js';
 
-// Init/Reset game
-export function init() { bus.emit('scene', 0); }
+export function init() {
+  ui.init();
+  bus.emit('scene', 0);
+}
 
-// Go to scene number
 export function goto(s) { bus.emit('scene', s); }
 
-// Go to scene number
 export function transition(s) {
   bus.emit('txn');
-  // When transition animation done, swap scene and perform fade in
   bus.on('txn-done', () => {
     bus.emit('scene', s);
     gameobjects.add(new animations.transition(0.9, false));
-    for (let i = 0; i < canvas.width(); i+=canvas.width()*0.01) {
-      gameobjects.add(new Steam(i,canvas.height()/2));
+    for (let i = 0; i < canvas.width(); i += canvas.width() * 0.01) {
+      gameobjects.add(new Steam(i, canvas.height() / 2));
     }
   });
-  // Start transition animation and stop all updaters
-  gameobjects.get().forEach((go) => {go.update=undefined;});
+  gameobjects.get().forEach((go) => { go.update = undefined; });
   gameobjects.add(new animations.transition(0.4, true));
 }
 
 (() => {
-  // Scene configuration
-  var scene = 0;
-  var sceneConfig = (sceneNum) => {
+  let scene = 0;
+  const sceneConfig = (sceneNum) => {
     scene = sceneNum;
     bus.clear();
     bus.on('scene', sceneConfig);
+    bus.on('toggle-help', () => {
+      if (ui.modalOpen) ui.closeModal();
+      else ui.openModal();
+    });
+    bus.on('escape', () => {
+      if (ui.modalOpen) ui.closeModal();
+    });
     audio.stopMusic();
     audio.setup();
     gameobjects.clear();
+    ui.onScene(scene);
 
     // [SCENE = 0] MAIN MENU
     if (scene == 0) { gameobjects.add(new MainMenu()); }

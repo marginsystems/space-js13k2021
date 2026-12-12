@@ -23,32 +23,51 @@ export default function PlanetEvent() {
     persist.setLevel(persist.getLevel() + 1);
     scene.transition(2);
   });
+  bus.on('confirm', () => {
+    bus.emit('start');
+  });
 
   // Handlers
-  onTapCard = ({x, y}) => {
+  const buyAt = (i) => {
     var w = canvas.width();
     var h = canvas.height();
     var m = persist.getMinerals();
-    var cs = Math.min(h*0.2, w*0.25);
+    var cs = Math.min(h * 0.2, w * 0.25);
+    if (i < 0 || i >= items.length || items[i] == null) return;
+    if (m < items[i].price) {
+      bus.emit('deny');
+      return;
+    }
+    var bx = w / 2 + (i - (items.length - 1) / 2) * w * 0.3;
+    gameobjects.add(new PlayedCard(bx, h * 0.4, items[i], cs));
+    persist.addMineral(-items[i].price);
+    persist.addScore(250);
+    persist.submitScore(false);
+    bus.emit('buy');
+    if (evtType == 4) {
+      items[i].use();
+    } else {
+      persist.addToDeck(items[i]);
+    }
+    items[i] = null;
+  };
+
+  const onTapCard = ({x, y}) => {
+    var w = canvas.width();
+    var h = canvas.height();
+    var cs = Math.min(h * 0.2, w * 0.25);
     for (let i = 0; i < items.length; i++) {
-      var bx = w/2 + (i - (items.length - 1)/2) * w * 0.3;
-      if (items[i] != null && m >= items[i].price) {
-        if (x > bx-cs/2 && x < bx+cs/2 && y > h*0.4-cs*3/4 && y < h*0.4+cs*3/4) {
-          gameobjects.add(new PlayedCard(bx, h*0.4, items[i], cs));
-          persist.addMineral(-items[i].price);
-          bus.emit('buy');
-          // Templar does not add cards to deck
-          if (evtType == 4) {
-            items[i].use();
-          } else {
-            // All other shops add cards to deck
-            persist.addToDeck(items[i]);
-          }
-          items[i] = null;
+      var bx = w / 2 + (i - (items.length - 1) / 2) * w * 0.3;
+      if (items[i] != null) {
+        if (x > bx - cs / 2 && x < bx + cs / 2 && y > h * 0.4 - cs * 3 / 4 && y < h * 0.4 + cs * 3 / 4) {
+          buyAt(i);
         }
       }
     }
   };
+  bus.on('hotkey', (slot) => {
+    if (evtType !== 3) buyAt(slot);
+  });
 
   // Event types
   var evtType = [];
@@ -219,7 +238,7 @@ export default function PlanetEvent() {
     for (let i = 0; i < items.length; i++) {
       if (items[i] != null) {
         var bx = w/2 + (i - (items.length - 1)/2) * w * 0.3;
-        gfx.drawCard(ctx, bx, h*0.4, cs, items[i], false,1);
+        gfx.drawCard(ctx, bx, h*0.4, cs, items[i], false, m >= items[i].price ? 1 : 0.45, evtType !== 3 ? i + 1 : null);
         this.drawCost(ctx, `${items[i].price}`, bx, h*0.4, cs, m >= items[i].price);
       }
     }

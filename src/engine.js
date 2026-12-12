@@ -78,6 +78,43 @@ export default function Engine() {
   var currentTick = 0;
   var tickAnim = 0;
   var anim = 0;
+  var tookDamage = false;
+  var shakeTime = 0;
+  var shakeAmp = 0;
+  var hitFlash = 0;
+  var denySlot = -1;
+  var denyTimer = 0;
+  var popups = [];
+
+  const spawnPopup = (text, x, y, color) => {
+    popups.push({ text, x, y, color: color || '#f5a623', life: 0, maxLife: 0.9 });
+  };
+
+  const triggerShake = (amp, dur) => {
+    shakeAmp = Math.max(shakeAmp, amp);
+    shakeTime = Math.max(shakeTime, dur);
+  };
+
+  const playCardAt = (hov) => {
+    if (hov < 0 || hov >= hand.length || hand[hov] == null) return;
+    const cost = hand[hov].cost;
+    if (energy >= cost) {
+      energy -= cost;
+      hand[hov].use();
+      var w = canvas.width();
+      var h = canvas.height();
+      var cs = getCardScale(w, h);
+      var x = getCardPosX(hov, cs, w);
+      var y = getCardPosY(h);
+      gameobjects.add(new PlayedCard(x, y, hand[hov], cs));
+      removeFromHand(hov);
+      pullFromDeckToSlot(hov);
+    } else {
+      denySlot = hov;
+      denyTimer = 0.55;
+      bus.emit('deny');
+    }
+  };
 
   // events handlers
   // HOVERING animation may be worth removing for some bytes :O
@@ -102,21 +139,11 @@ export default function Engine() {
 
   bus.on('tap', (evt) => {
     var hov = getHoverIndex(evt);
-    if (hov>=0 && hand[hov] != null) {
-      cost = hand[hov].cost;
-      if (energy >= cost) {
-        energy -= cost;
-        hand[hov].use();
-        var w = canvas.width();
-        var h = canvas.height();
-        var cs = getCardScale(w, h);
-        var x = getCardPosX(hov, cs, w);
-        var y = getCardPosY(h);
-        gameobjects.add(new PlayedCard(x, y, hand[hov], cs));
-        removeFromHand(hov);
-        pullFromDeckToSlot(hov);
-      }
-    }
+    playCardAt(hov);
+  });
+
+  bus.on('hotkey', (slot) => {
+    playCardAt(slot);
   });
 
   bus.on('move', (evt) => {
@@ -135,7 +162,7 @@ export default function Engine() {
     var sx = this.getShipX();
     var sc = this.laneScale();
     for (let i = 0; i < 3; i++) {
-      sz = 0.3;
+      let sz = 0.3;
       var col = [255, 0, 255];
       if (i == newLane) { sz = 1; col = [100, 255, 100]; }
       gameobjects.add(new Poof(this, sx+sc*2, this.laneY(i), col, sz, 0.7));
@@ -193,15 +220,29 @@ export default function Engine() {
   });
 
   bus.on('hit', (dmg) => {
+    tookDamage = true;
     shield -= dmg;
+    hitFlash = 0.45;
+    triggerShake(10, 0.35);
+    spawnPopup(`-${dmg} SHIELD`, this.getShipX() + 18, this.getShipY() - 22, '#ff6060');
     if (shield <= 0) {
       scene.transition(4);
     }
     bus.emit('poof', {x: this.getShipX(), y: this.getShipY(), color: [255,255,255], size: 1, t: 0.5});
   });
 
+  bus.on('blast', ({ x, y }) => {
+    persist.recordBlast();
+    persist.addScore(75);
+    triggerShake(5, 0.16);
+    spawnPopup('+75', x, y - 16, '#f5a623');
+  });
+
   bus.on('mineral', (m) => {
     persist.addMineral(m);
+    const pts = m * 40;
+    persist.addScore(pts);
+    spawnPopup(`+${pts}`, this.getShipX() + 14, this.getShipY() - 24, '#f3a6ff');
   });
 
   // Actually put stuff on the playing field.
@@ -284,6 +325,7 @@ export default function Engine() {
         if (dx * dx + dy * dy < s * s * dist) {
           hit = true;
           g.destroyed = true;
+          bus.emit('blast', { x: g.x, y: g.y });
         }
       }
     });
@@ -309,6 +351,9 @@ export default function Engine() {
 
       // Journey finished -- visit planet now
       if (currentTick > totalTicks) {
+        const sectorBonus = 300 + currLevel * 50 + (tookDamage ? 0 : 100);
+        persist.addScore(sectorBonus);
+        persist.submitScore(false);
         // 13'th zero indexed planet ==> Korva-6
         if (currLevel == 13) {
           // Victory!
@@ -334,12 +379,32 @@ export default function Engine() {
     // Animate tween
     shipAngle += ((currentLane - laneAnim) * 0.5 - shipAngle) * 7.0 * dT;
     laneAnim += (currentLane - laneAnim) * 5.0 * dT;
+
+    if (shakeTime > 0) {
+      shakeTime = Math.max(0, shakeTime - dT);
+      if (shakeTime === 0) shakeAmp = 0;
+    }
+    if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dT);
+    if (denyTimer > 0) denyTimer = Math.max(0, denyTimer - dT);
+
+    for (let i = popups.length - 1; i >= 0; i--) {
+      popups[i].life += dT;
+      popups[i].y -= 34 * dT;
+      if (popups[i].life >= popups[i].maxLife) popups.splice(i, 1);
+    }
   };
 
   this.render = (ctx) => {
     // Screen dimensions
     const w = canvas.width();
     const h = canvas.height();
+
+    ctx.save();
+    if (shakeTime > 0) {
+      const sx = (Math.random() - 0.5) * 2 * shakeAmp * (shakeTime / 0.35);
+      const sy = (Math.random() - 0.5) * 2 * shakeAmp * (shakeTime / 0.35);
+      ctx.translate(sx, sy);
+    }
 
     // Lane placements (PillWidth, PillHeight, Top, Mid, Bottom)
     const pw = w / 40;
@@ -516,8 +581,67 @@ export default function Engine() {
       var x = getCardPosX(q, cs, w);
       var y = getCardPosY(h);
       var opacity = 1;
-      if (energy < hand[q].cost) { opacity = 0.15; }
-      gfx.drawCard(ctx, x, y, cs, hand[q], hovering == q, opacity);
+      if (energy < hand[q].cost) { opacity = 0.32; }
+      const isDenied = denySlot === q && denyTimer > 0;
+      const dxOff = isDenied ? Math.sin(denyTimer * 55) * 5 : 0;
+      gfx.drawCard(ctx, x + dxOff, y, cs, hand[q], hovering == q, opacity, q + 1);
+      if (isDenied) {
+        ctx.save();
+        ctx.font = `700 ${Math.max(11, cs * 0.13)}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle = '#ff6b6b';
+        ctx.fillText('LOW ENERGY', x, y - cs * 0.8);
+        ctx.restore();
+      }
+    }
+
+    // First-sector subtle tactical tip above hand
+    if (currLevel === 0 && anim < 12) {
+      const tipAlpha = anim > 10 ? Math.max(0, (12 - anim) / 2) : Math.min(1, anim * 1.4);
+      ctx.save();
+      ctx.globalAlpha = tipAlpha;
+      const tipText = 'Press 1–3 or click cards to switch Red/Green/Blue lanes · Dodge asteroids & scoop pink minerals';
+      ctx.font = `500 ${Math.max(11, Math.min(14, w * 0.012))}px "JetBrains Mono", monospace`;
+      const tw = ctx.measureText(tipText).width + 24;
+      const tx = w / 2 - tw / 2;
+      const ty = h * 0.58 - 14;
+      ctx.fillStyle = 'rgba(11, 14, 20, 0.84)';
+      ctx.fillRect(tx, ty, tw, 26);
+      ctx.strokeStyle = 'rgba(245, 166, 35, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(tx, ty, tw, 26);
+      ctx.fillStyle = '#f3e5c2';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tipText, w / 2, ty + 13);
+      ctx.restore();
+    }
+
+    // Floating combat & mineral score popups
+    for (let i = 0; i < popups.length; i++) {
+      const p = popups[i];
+      const a = Math.max(0, 1 - p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.font = '700 14px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#000';
+      ctx.fillText(p.text, p.x + 1, p.y + 1);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // Damage vignette flash
+    if (hitFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 55, 55, ${(hitFlash * 0.45).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
     }
   };
 };

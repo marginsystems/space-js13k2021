@@ -5,59 +5,58 @@ import * as scene from './scene.js';
 import * as utils from './utils.js';
 import persist from './persist.js';
 import bus from './bus.js';
-import StartButton from './startbutton.js';
 import Text from './text.js';
 
 export default function GameOver() {
-  var currLevel = persist.getLevel();
+  const currLevel = persist.getLevel();
+  const finalScore = persist.getScore();
+  persist.submitScore(true);
+  const stats = persist.getStats();
 
-  // Title card
-  gameobjects.add(new Text('SHUTTLEDECK', ()=>canvas.width()/2, ()=>canvas.height()*0.2, '#fff', 1, 'center'));
+  gameobjects.add(new Text('MISSION FAILED', () => canvas.width() / 2, () => canvas.height() * 0.22, '#ff5f5f', 0.9, 'center'));
+  gameobjects.add(new Text(`Hull lost approaching ${utils.planets[currLevel] || 'Korva-6'} (Sector ${currLevel + 1}/14)`, () => canvas.width() / 2, () => canvas.height() * 0.34, '#d8dde6', 0.36, 'center'));
+  gameobjects.add(new Text(`SCORE ${finalScore.toLocaleString()}   ·   BEST ${stats.bestScore.toLocaleString()}`, () => canvas.width() / 2, () => canvas.height() * 0.62, '#f5a623', 0.44, 'center'));
+  gameobjects.add(new Text('[ Click or Press Space to Retry ]', () => canvas.width() / 2, () => canvas.height() * 0.78, '#4ee2e8', 0.42, 'center'));
 
-  // Game over :(
-  gameobjects.add(new Text('Game Over', ()=>canvas.width()/2, ()=>canvas.height()*0.35, '#f55', 1, 'center'));
-  gameobjects.add(new Text(`Exploded approaching planet ${utils.planets[currLevel]}`, ()=>canvas.width()/2, ()=>canvas.height()*0.6, '#f55', 0.4, 'center'));
-
-  // Push to play again
-  gameobjects.add(new Text('[ Press to retry ]', ()=>canvas.width()/2, ()=>canvas.height()*0.8, '#777', 0.5, 'center'));
-  var fn = () => {
+  let retrying = false;
+  const fn = () => {
+    if (retrying || window.__SD_MODAL_OPEN) return;
+    retrying = true;
     scene.transition(1);
     bus.off('tap', fn);
+    bus.off('confirm', fn);
   };
   bus.on('tap', fn);
+  bus.on('confirm', fn);
 
-  // Starfield
   this.render = (ctx) => {
-    var w = canvas.width();
-    var h = canvas.height();
-    var uiScale = Math.min(h * 0.03, w*0.03);
-    gfx.drawStars(ctx,-Date.now()*0.03,0,3,0);
+    const w = canvas.width();
+    const h = canvas.height();
+    const uiScale = Math.min(h * 0.03, w * 0.03);
+    gfx.drawStars(ctx, -Date.now() * 0.025, 0, 3, 0);
 
     // Progress meter
     ctx.lineWidth = uiScale * 0.2;
-
-    // bg line
-    ctx.strokeStyle='#555';
+    ctx.strokeStyle = '#3c4554';
     ctx.beginPath();
-    ctx.moveTo(w/2 - w*14/36, h/2);
-    ctx.lineTo(w/2 + w*14/36, h/2);
+    ctx.moveTo(w / 2 - w * 14 / 36, h * 0.49);
+    ctx.lineTo(w / 2 + w * 14 / 36, h * 0.49);
     ctx.stroke();
 
     for (let i = 0; i < utils.planets.length + 1; i++) {
-      var x = (i - 7) * w / 18 + w/2;
+      const x = (i - 7) * w / 18 + w / 2;
+      ctx.beginPath();
       if (i <= currLevel) {
-        ctx.beginPath();
-        ctx.arc(x, h*0.5,uiScale*0.6,0,6.29);
-        ctx.fillStyle='#fff';
+        ctx.arc(x, h * 0.49, uiScale * 0.56, 0, Math.PI * 2);
+        ctx.fillStyle = i === currLevel ? '#f5a623' : '#4ee2e8';
         ctx.fill();
       } else {
-        ctx.beginPath();
-        ctx.arc(x, h*0.5,uiScale*0.5,0,6.29);
-        ctx.fillStyle='#000';
-        ctx.strokeStyle='#f55';
+        ctx.arc(x, h * 0.49, uiScale * 0.45, 0, Math.PI * 2);
+        ctx.fillStyle = '#0c1016';
+        ctx.strokeStyle = '#ff5f5f';
         ctx.fill();
         ctx.stroke();
       }
     }
-  }
-};
+  };
+}

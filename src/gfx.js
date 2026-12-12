@@ -19,7 +19,7 @@ export function drawStars(ctx, x, y, vx, vy) {
   ctx.stroke();
 }
 
-export function drawCard(ctx, x, y, cs, card, hovering, opacity) {
+export function drawCard(ctx, x, y, cs, card, hovering, opacity, hotkeyNum) {
   ctx.save();
 
   if (hovering) {
@@ -67,6 +67,22 @@ export function drawCard(ctx, x, y, cs, card, hovering, opacity) {
   ctx.lineTo(-csw, csh);
   ctx.closePath();
   ctx.stroke();
+
+  // Optional keyboard shortcut badge [1..6] in top-left corner
+  if (hotkeyNum != null) {
+    const bw = cs * 0.23;
+    const bh = cs * 0.22;
+    ctx.fillStyle = `rgba(11,14,20,${Math.max(0.55, opacity * 0.92)})`;
+    ctx.fillRect(-csw + cs * 0.05, -csh + cs * 0.05, bw, bh);
+    ctx.strokeStyle = `rgba(255,255,255,${Math.max(0.28, opacity * 0.6)})`;
+    ctx.lineWidth = Math.max(1, cs * 0.018);
+    ctx.strokeRect(-csw + cs * 0.05, -csh + cs * 0.05, bw, bh);
+    ctx.fillStyle = `rgba(245,166,35,${Math.max(0.5, opacity)})`;
+    ctx.font = `700 ${Math.max(10, cs * 0.14)}px "JetBrains Mono", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(hotkeyNum), -csw + cs * 0.05 + bw / 2, -csh + cs * 0.05 + bh / 2 + 0.5);
+  }
 
   // glyph
   ctx.save();

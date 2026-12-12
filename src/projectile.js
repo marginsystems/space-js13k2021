@@ -19,6 +19,7 @@ function Projectile(engine, x, y, targetLane, projectileType) {
         gameobjects.get().forEach((g) => {
           if (g.obstacle) {
             g.destroyed = true;
+            bus.emit('blast', { x: g.x, y: g.y });
             bus.emit('poof', {x: g.x, y: g.y, color: [255,50,50], size: 1, t: 0.5});
           }
         });
@@ -73,6 +74,7 @@ function Projectile(engine, x, y, targetLane, projectileType) {
           var dy = ly - g.y;
           if (dy * dy < s * s && g.x>lx && !g.destroyed) {
             g.destroyed = true;
+            bus.emit('blast', { x: g.x, y: ly });
             bus.emit('poof', {x: g.x, y: ly, color: [50,130,255], size: 0.7, t: 0.5});
           }
         }

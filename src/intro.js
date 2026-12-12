@@ -9,11 +9,13 @@ import persist from './persist.js';
 
 export default function Intro() {
   gameobjects.add(new Text('Professor Zorn\'s Lab', ()=>canvas.width()*0.03, ()=>canvas.width()*0.05, '#fff', 0.5, 'left'));
-  gameobjects.add(new StartButton());
-  bus.on('start', () => {
+  gameobjects.add(new StartButton('Liftoff', 'SPACE'));
+  const launch = () => {
     persist.reset();
     scene.transition(2);
-  });
+  };
+  bus.on('start', launch);
+  bus.on('confirm', launch);
 
   this.render = (ctx) => {
     var uiScale = canvas.height() * 0.3;

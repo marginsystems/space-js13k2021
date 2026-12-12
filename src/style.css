@@ -1,0 +1,386 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../fonts/PlusJakartaSans.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/JetBrainsMono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --sd-bg: #07090d;
+  --sd-panel: #0e1218;
+  --sd-panel-hi: #151b24;
+  --sd-line: rgba(255, 255, 255, 0.14);
+  --sd-amber: #f5a623;
+  --sd-amber-hi: #ffbe4d;
+  --sd-cyan: #4ee2e8;
+  --sd-text: #eef1f5;
+  --sd-muted: #98a2b2;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sd-bg);
+  color: var(--sd-text);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+.sd-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Title screen overlay over live starfield & cruising shuttle */
+.sd-ui-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  pointer-events: none;
+}
+
+.sd-ui-layer[hidden] {
+  display: none;
+}
+
+.sd-title-box {
+  pointer-events: auto;
+  width: min(560px, 100%);
+  padding: 28px 30px 24px;
+  background: rgba(11, 14, 20, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 2px solid var(--sd-amber);
+  border-radius: 4px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-sizing: border-box;
+}
+
+.sd-kicker {
+  margin: 0 0 8px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sd-amber);
+}
+
+.sd-title {
+  margin: 0 0 10px;
+  font-size: clamp(34px, 6vw, 48px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.sd-title span {
+  color: var(--sd-amber);
+}
+
+.sd-lead {
+  margin: 0 0 18px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #c2cad6;
+}
+
+.sd-quick-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 11px 0;
+  margin-bottom: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 12px;
+  color: #b7c0ce;
+}
+
+.sd-qk {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sd-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  background: #171c25;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f3f6fa;
+}
+
+.sd-stats-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0 0 16px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--sd-cyan);
+}
+
+.sd-stats-line[hidden] {
+  display: none;
+}
+
+.sd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.sd-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 15px;
+  background: #161b24;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+  color: var(--sd-text);
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
+}
+
+.sd-btn:hover,
+.sd-btn:focus-visible {
+  background: #202735;
+  border-color: rgba(255, 255, 255, 0.38);
+  outline: none;
+}
+
+.sd-btn:active {
+  transform: translateY(1px);
+}
+
+.sd-btn.is-primary {
+  background: var(--sd-amber);
+  border-color: var(--sd-amber-hi);
+  color: #100c05;
+  padding: 0 22px;
+}
+
+.sd-btn.is-primary:hover {
+  background: var(--sd-amber-hi);
+}
+
+.sd-btn.sm {
+  height: 28px;
+  padding: 0 9px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.sd-btn.is-muted {
+  border-color: rgba(242, 108, 108, 0.5);
+  color: #f69d9d;
+}
+
+.sd-credit {
+  margin: 16px 0 0;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  color: #7c8799;
+}
+
+/* Compact Telemetry HUD */
+.sd-hud {
+  position: fixed;
+  top: 44px;
+  right: 14px;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.sd-hud.is-bottom {
+  top: auto;
+  bottom: 14px;
+  right: 14px;
+}
+
+.sd-hud[hidden] {
+  display: none;
+}
+
+.sd-hud > * {
+  pointer-events: auto;
+}
+
+.sd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  background: rgba(11, 14, 20, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11.5px;
+  color: #b7c0ce;
+  white-space: nowrap;
+}
+
+.sd-chip strong {
+  color: var(--sd-amber);
+  font-weight: 600;
+}
+
+.sd-chip.is-cyan strong {
+  color: var(--sd-cyan);
+}
+
+/* Guide modal */
+.sd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 7, 10, 0.8);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.sd-modal-backdrop[hidden] {
+  display: none;
+}
+
+.sd-modal {
+  width: min(540px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: #0d1117;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 2px solid var(--sd-amber);
+  border-radius: 4px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+  padding: 22px 24px 18px;
+  box-sizing: border-box;
+}
+
+.sd-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sd-modal-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.sd-guide-steps {
+  display: grid;
+  gap: 11px;
+  margin: 14px 0 16px;
+}
+
+.sd-guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(22, 27, 36, 0.72);
+  border-left: 3px solid var(--sd-amber);
+  border-radius: 2px;
+}
+
+.sd-guide-step.is-cyan {
+  border-left-color: var(--sd-cyan);
+}
+
+.sd-guide-step.is-green {
+  border-left-color: #5ee68a;
+}
+
+.sd-guide-step strong {
+  display: block;
+  font-size: 13.5px;
+  color: #fff;
+  margin-bottom: 3px;
+}
+
+.sd-guide-step p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #b8c2d0;
+}
+
+.sd-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 640px) {
+  .sd-title-box {
+    padding: 20px 18px 18px;
+  }
+  .sd-hud {
+    top: 38px;
+    right: 8px;
+    gap: 4px;
+  }
+  .sd-chip {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+}

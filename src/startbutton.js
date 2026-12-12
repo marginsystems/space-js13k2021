@@ -1,13 +1,15 @@
 import * as canvas from './canvas.js';
 import bus from './bus.js';
 
-function StartButton(txt = 'Liftoff') {
-  var hovering = false;
-
-  var fn = ({x, y}) => {
-    var w = canvas.width();
-    var uiScale = w * 0.1;
-    if (x > w*0.97 - uiScale*2 && x < w*0.97 && y > 0 && y < w*0.02+uiScale*0.8) {
+function StartButton(txt = 'Liftoff', sub = 'SPACE') {
+  const fn = ({ x, y }) => {
+    const w = canvas.width();
+    const h = canvas.height();
+    const bw = Math.min(220, Math.max(150, w * 0.17));
+    const bh = Math.min(62, Math.max(46, h * 0.085));
+    const bx = w - bw - 22;
+    const by = 18;
+    if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) {
       bus.emit('start');
       bus.off('tap', fn);
     }
@@ -16,27 +18,45 @@ function StartButton(txt = 'Liftoff') {
   bus.on('tap', fn);
 
   this.render = (ctx) => {
-    var w = canvas.width();
-    var uiScale = w * 0.1;
+    const w = canvas.width();
+    const h = canvas.height();
+    const bw = Math.min(220, Math.max(150, w * 0.17));
+    const bh = Math.min(62, Math.max(46, h * 0.085));
+    const bx = w - bw - 22;
+    const by = 18;
+    const cx = bx + bw / 2;
+    const cy = by + bh / 2;
 
+    // Subtle pulsing outer frame
     ctx.save();
-    ctx.translate(w * 0.97-uiScale,w*0.02+uiScale*0.4);
-    var p = (Date.now() % 500) / 500;
-    var s = (1-(1-p)*(1-p)) * 0.4 + 0.8;
-    ctx.scale(s,s*1.1);
-    ctx.strokeStyle = '#0a0';
-    ctx.lineWidth = uiScale * 0.1 * (1 - p);
-    ctx.strokeRect(-uiScale, -uiScale*0.4, uiScale*2, uiScale*0.8);
+    ctx.translate(cx, cy);
+    const p = (Date.now() % 1100) / 1100;
+    const s = 1 + (1 - (1 - p) * (1 - p)) * 0.12;
+    ctx.scale(s, s);
+    ctx.strokeStyle = `rgba(245, 166, 35, ${(0.55 * (1 - p)).toFixed(3)})`;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
     ctx.restore();
 
-    ctx.fillStyle = '#0a0';
-    ctx.fillRect(w * 0.97, w*0.02, -uiScale*2, uiScale*0.8);
+    // Solid amber launch button
+    ctx.fillStyle = '#f5a623';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = '#ffcb6b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx, by, bw, bh);
 
-    ctx.fillStyle = '#fff';
-    ctx.font = `${uiScale*0.35}px monospace`;
+    // Primary label
+    ctx.fillStyle = '#100c05';
+    ctx.font = `700 ${Math.round(bh * 0.36)}px "Plus Jakarta Sans", system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(txt, w*0.97 - uiScale * 1, w*0.02+uiScale * 0.4);
-  }
+    ctx.fillText(txt.toUpperCase(), cx, sub ? cy - bh * 0.13 : cy);
+
+    if (sub) {
+      ctx.fillStyle = 'rgba(16, 12, 5, 0.72)';
+      ctx.font = `700 ${Math.max(10, Math.round(bh * 0.19))}px "JetBrains Mono", monospace`;
+      ctx.fillText(`[ ${sub} ]`, cx, cy + bh * 0.24);
+    }
+  };
 }
 export default StartButton;
