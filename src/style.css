@@ -384,3 +384,17 @@ canvas {
     font-size: 11px;
   }
 }
+
+/* An upright phone: the bottom row stands above the merchant's words, not on them */
+@media (max-width: 640px) and (max-aspect-ratio: 1/1) {
+  .sd-hud.is-bottom {
+    bottom: calc(25% + 10px);
+  }
+}
+
+/* A finger has no keys */
+@media (hover: none) and (pointer: coarse) {
+  .sd-quick-keys {
+    display: none;
+  }
+}

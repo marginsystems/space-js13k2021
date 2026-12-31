@@ -1,7 +1,11 @@
 import * as canvas from './canvas.js';
 import bus from './bus.js';
 
+// a finger has no keys
+const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+
 function StartButton(txt = 'Liftoff', sub = 'SPACE') {
+  if (touch) sub = '';
   const fn = ({ x, y }) => {
     const w = canvas.width();
     const h = canvas.height();

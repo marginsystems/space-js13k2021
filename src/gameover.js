@@ -16,7 +16,7 @@ export default function GameOver() {
   gameobjects.add(new Text('MISSION FAILED', () => canvas.width() / 2, () => canvas.height() * 0.22, '#ff5f5f', 0.9, 'center'));
   gameobjects.add(new Text(`Hull lost approaching ${utils.planets[currLevel] || 'Korva-6'} (Sector ${currLevel + 1}/14)`, () => canvas.width() / 2, () => canvas.height() * 0.34, '#d8dde6', 0.36, 'center'));
   gameobjects.add(new Text(`SCORE ${finalScore.toLocaleString()}   ·   BEST ${stats.bestScore.toLocaleString()}`, () => canvas.width() / 2, () => canvas.height() * 0.62, '#f5a623', 0.44, 'center'));
-  gameobjects.add(new Text('[ Click or Press Space to Retry ]', () => canvas.width() / 2, () => canvas.height() * 0.78, '#4ee2e8', 0.42, 'center'));
+  gameobjects.add(new Text(matchMedia('(hover: none) and (pointer: coarse)').matches ? '[ Tap to Retry ]' : '[ Click or Press Space to Retry ]', () => canvas.width() / 2, () => canvas.height() * 0.78, '#4ee2e8', 0.42, 'center'));
 
   let retrying = false;
   const fn = () => {
