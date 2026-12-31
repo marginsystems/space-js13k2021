@@ -8,17 +8,26 @@ function isUiTarget(evt) {
   return Boolean(t.closest('.sd-ui-layer, .sd-hud, .sd-modal-backdrop'));
 }
 
+// Safari follows a finger with a mouse press of its own. A press without a finger is a real one,
+// also on a phone: a mouse, a trackpad, or a computer that mirrors the phone.
+let touchedAt = -Infinity;
+
 window.addEventListener('touchstart', (evt) => {
+  touchedAt = evt.timeStamp;
   if (isUiTarget(evt)) return;
   evt.stopPropagation();
   bus.emit('tap', { x: evt.touches[0].clientX, y: evt.touches[0].clientY });
+}, { passive: true });
+
+window.addEventListener('touchend', (evt) => {
+  touchedAt = evt.timeStamp;
 }, { passive: true });
 
 window.addEventListener('mousedown', (evt) => {
   if (isUiTarget(evt)) return;
   evt.preventDefault();
   evt.stopPropagation();
-  if (!isMobile()) {
+  if (evt.timeStamp - touchedAt > 1000) {
     bus.emit('tap', { x: evt.clientX, y: evt.clientY });
   }
 });
